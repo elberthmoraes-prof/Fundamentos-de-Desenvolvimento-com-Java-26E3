@@ -29,8 +29,114 @@ public class ClienteHttp {
         cadastrarEquipamento();
 
         filtrarEquipamentos("impressora", 2);
+        
+        filtrarEquipamentos("computador", 2);
+        
+        atualizarComPost(1);
+        
+        atualizarComPut(1);
+        
+        filtrarEquipamentos("computador", 2);
+        
+        consultarEquipamento(3);//200
+        
+        excluirEquipamento(3);//204
+        
+        consultarEquipamento(3);//404
+
+        consultarEquipamento(2);//200
+        
+        excluirEquipamento(2);//403
+        
+        consultarEquipamento(2);//200
+        
+        methodNotAllowed();
+        
+        consultarOpcoes();
+        
+        consultarOpcoes(1);
+ 
+        consultarOpcoes("computador", 2);
+    }
+    
+    private static void consultarOpcoes(String tipo, int limite) {
+
+        String tipoCodificado =
+                URLEncoder.encode(
+                    tipo,
+                    StandardCharsets.UTF_8
+                );
+
+        String endereco = BASE_URL
+                + "?tipo=" + tipoCodificado
+                + "&limite=" + limite;
+
+        executarRequisicao(
+        		"OPTIONS", 
+        		endereco, 
+        		null
+        	);
     }
 
+    private static void consultarOpcoes(int id) {
+    	executarRequisicao(
+    			"OPTIONS", 
+    			BASE_URL + "/" + id, 
+    			null
+    		);
+    }
+   
+    private static void consultarOpcoes() {
+    	executarRequisicao(
+    			"OPTIONS", 
+    			BASE_URL, 
+    			null
+    		);
+    }
+
+    private static void methodNotAllowed() {
+    	executarRequisicao("PUT", BASE_URL, null);
+    }
+    
+    private static void excluirEquipamento(int id) {
+    	
+    	executarRequisicao(
+    			"DELETE", 
+    			BASE_URL + "/" + id, 
+    			null
+    		);
+    }
+
+    private static void atualizarComPut(int id) {
+
+        String json = "{"
+                + "\"nome\": \"Computador atualizado com PUT\","
+                + "\"tipo\": \"computador\","
+                + "\"disponivel\": true"
+                + "}";
+    	
+        executarRequisicao(
+            	"PUT", 
+            	BASE_URL + "/" + id, 
+            	json
+            );
+    }
+    
+    private static void atualizarComPost(int id){
+
+        String json = "{"
+                + "\"nome\": \"Computador atualizado com POST\","
+                + "\"tipo\": \"computador\","
+                + "\"disponivel\": false"
+                + "}";
+    	
+        executarRequisicao(
+        	"POST", 
+        	BASE_URL + "/" + id, 
+        	json
+        );
+    }
+    
     private static void cadastrarEquipamento() {
 
         String json = "{"
@@ -68,17 +174,23 @@ public class ClienteHttp {
 
     private static void listarEquipamentos() {
 
-        executarRequisicao(
-            "GET",
-            BASE_URL,
-            null
-        );
+    	RespostaHttp resposta = executarRequisicao("GET", BASE_URL, null);
+    	
+    	if(resposta != null) {
+    		System.out.println("Status armanezado: " + resposta);
+    	
+    	}
     }
 
-    private static void executarRequisicao(String metodo, String endereco, String json) {
+    private static RespostaHttp executarRequisicao(String metodo, String endereco, String json) {
 
         HttpURLConnection conexao = null;
 
+        StringBuilder sb = new StringBuilder();
+        int status = 0;
+        String location = null;
+        String allow = null;
+        
         try {
 
             // 1 - Abertura da conexão.
@@ -107,7 +219,7 @@ public class ClienteHttp {
             }
 
             // 4 - Recuperação do status HTTP.
-            int status = conexao.getResponseCode();
+            status = conexao.getResponseCode();
 
             System.out.println();
             System.out.println("==============================");
@@ -118,10 +230,14 @@ public class ClienteHttp {
 
             System.out.println("CONTENT TYPE: " + conexao.getContentType());
 
-            System.out.println("LOCATION: " + conexao.getHeaderField("Location"));
+            location = conexao.getHeaderField("Location");
+            System.out.println("LOCATION: " + location);
 
-            System.out.println("ALLOW: " + conexao.getHeaderField("Allow"));
+            allow = conexao.getHeaderField("Allow");
+            System.out.println("ALLOW: " + allow);
 
+            
+            
             // 5 - Seleção do fluxo.
             InputStream fluxo = status >= 400
                     ? conexao.getErrorStream()
@@ -137,6 +253,8 @@ public class ClienteHttp {
                     while (linha != null) {
 
                         System.out.println(linha);
+                        
+                        sb.append(linha);
 
                         linha = leitura.readLine();
                     }
@@ -152,6 +270,8 @@ public class ClienteHttp {
             System.out.println("Falha de comunicação: " + e.getMessage());
 
             e.printStackTrace();
+            
+            return null;
 
         } finally {
 
@@ -161,5 +281,7 @@ public class ClienteHttp {
 
             System.out.println("Processo encerrado!!!");
         }
+        
+        return new RespostaHttp(status, sb.toString(), location, allow);
     }
 }
