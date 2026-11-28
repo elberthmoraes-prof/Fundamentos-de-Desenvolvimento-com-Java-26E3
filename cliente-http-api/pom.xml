@@ -3,4 +3,9 @@
   <groupId>br.edu.infnet</groupId>
   <artifactId>cliente-http-api</artifactId>
   <version>0.0.1-SNAPSHOT</version>
+
+	<properties>
+	    <maven.compiler.release>21</maven.compiler.release>
+	    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+	</properties>
 </project>
