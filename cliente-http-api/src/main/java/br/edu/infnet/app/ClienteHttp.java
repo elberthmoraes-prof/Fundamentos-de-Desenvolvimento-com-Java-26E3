@@ -13,50 +13,148 @@ import java.nio.charset.StandardCharsets;
 public class ClienteHttp {
 
     private static final String BASE_URL = "http://localhost:8081/api/equipamentos";
-
+    private static final String URL_CODIGO = "http://localhost:8081/api/codigos/novo";	
+    
     public static void main(String[] args) {
 
-        System.out.println(BASE_URL);
+//        System.out.println(BASE_URL);
+//
+//        listarEquipamentos();
+//
+//        consultarEquipamento(1);
+//
+//        consultarEquipamento(10);
+//
+//        filtrarEquipamentos("monitor", 2);
+//
+//        cadastrarEquipamento();
+//
+//        filtrarEquipamentos("impressora", 2);
+//        
+//        filtrarEquipamentos("computador", 2);
+//        
+//        atualizarComPost(1);
+//        
+//        atualizarComPut(1);
+//        
+//        filtrarEquipamentos("computador", 2);
+//        
+//        consultarEquipamento(3);//200
+//        
+//        excluirEquipamento(3);//204
+//        
+//        consultarEquipamento(3);//404
+//
+//        consultarEquipamento(2);//200
+//        
+//        excluirEquipamento(2);//403
+//        
+//        consultarEquipamento(2);//200
+//        
+//        demonstrarMetodoNaoPermitido();
+//        
+//        consultarOpcoes();
+//        
+//        consultarOpcoes(1);
+// 
+//        consultarOpcoes("computador", 2);
+    	
+    	executarFluxoCompleto();
+    }
+    
+    private static void executarFluxoCompleto() {
+    	System.out.println();
+    	System.out.println("CRUD: INICIANDO O FLUXO");
+    	
+    	// 1. Gerar o código
+    	String codigo = gerarCodigo();
+    	if(codigo == null) {
+    		System.out.println("Falha ao gerar o código.");
+    		return;
+    	}
+    	
+    	// 2. Cadastrar o equipamento
+    	RespostaHttp cadastro = cadastrarEquipamento(codigo);
+    	if(cadastro == null || cadastro.status() != 201) {
+    		System.out.println("Falha ao cadastrar o equipamento.");
+    		return;
+    	}
+    	
+    	// 3. Recuperar o identificador gerado
+		Integer id = extrairID(cadastro.location());
+		if(id == null) {
+    		System.out.println("ID não foi encontrado.");
+			return;
+		}
+		
+		// 4. Verificar a inclusão
+		consultarEquipamento(id);
+		
+		// 5. Atualizar o equipamento
+		RespostaHttp atualizacao = atualizarComPut(id, codigo);
+		if(atualizacao == null || atualizacao.status() != 200) {
+			System.out.println("Falha na atualização do equipamento.");
+			return;
+		}
+		
+		// 6. Verificar a atualização
+		consultarEquipamento(id);
+		
+		// 7. Excluir o equipamento 
+		RespostaHttp exclusao = excluirEquipamento(id);
+		if(exclusao == null || exclusao.status() != 204) {
+			System.out.println("Falha na exclusão do equipamento.");
+			return;
+		}
+		
+		// 8. Verificar a exclusão
+		consultarEquipamento(id);		
+		
+		System.out.println();
+    	System.out.println("CRUD: FLUXO CONCLUÍDO");
+    }
 
-        listarEquipamentos();
+    private static Integer extrairID(String location){
 
-        consultarEquipamento(1);
-
-        consultarEquipamento(10);
-
-        filtrarEquipamentos("monitor", 2);
-
-        cadastrarEquipamento();
-
-        filtrarEquipamentos("impressora", 2);
-        
-        filtrarEquipamentos("computador", 2);
-        
-        atualizarComPost(1);
-        
-        atualizarComPut(1);
-        
-        filtrarEquipamentos("computador", 2);
-        
-        consultarEquipamento(3);//200
-        
-        excluirEquipamento(3);//204
-        
-        consultarEquipamento(3);//404
-
-        consultarEquipamento(2);//200
-        
-        excluirEquipamento(2);//403
-        
-        consultarEquipamento(2);//200
-        
-        methodNotAllowed();
-        
-        consultarOpcoes();
-        
-        consultarOpcoes(1);
+    	if(location == null || !location.matches(".*/[0-9]+")) {
+    		return null;
+    	}
+    	
+    	int posicao = location.lastIndexOf('/');
+    	
+    	return Integer.parseInt(location.substring(posicao + 1));
+    }
+    
+    private static String gerarCodigo() {
+    	
+    	RespostaHttp resposta = executarRequisicao("GET", URL_CODIGO, null);
+    	
+    	if(resposta == null || resposta.status() != 200) {
+    		return null;
+    	}
+    	
+    	return extrairCodigo(resposta.corpo());
+    }
+    
+    private static String extrairCodigo(String json) {
+    	
+    	String marcador = "\"codigo\":\"";
+    	
+    	int inicio = json.indexOf(marcador);
+    	
+    	if(inicio < 0) {
+    		return null;
+    	}
+    	
+    	inicio = inicio + marcador.length();
+    	
+    	int fim = json.indexOf('"', inicio);
+    	
+    	if(fim < 0) {
+    		return null;
+    	}
  
-        consultarOpcoes("computador", 2);
+    	return json.substring(inicio, fim);
     }
     
     private static void consultarOpcoes(String tipo, int limite) {
@@ -94,17 +192,19 @@ public class ClienteHttp {
     		);
     }
 
-    private static void methodNotAllowed() {
+    private static void demonstrarMetodoNaoPermitido() {
     	executarRequisicao("PUT", BASE_URL, null);
     }
     
-    private static void excluirEquipamento(int id) {
+    private static RespostaHttp excluirEquipamento(int id) {
     	
-    	executarRequisicao(
+    	RespostaHttp resposta = executarRequisicao(
     			"DELETE", 
     			BASE_URL + "/" + id, 
     			null
     		);
+    	
+    	return resposta;
     }
 
     private static void atualizarComPut(int id) {
@@ -120,6 +220,20 @@ public class ClienteHttp {
             	BASE_URL + "/" + id, 
             	json
             );
+    }
+
+    private static RespostaHttp atualizarComPut(int id, String codigo) {
+
+        String json = "{"
+                + "\"nome\": \"Notebook atualizado\","
+                + "\"tipo\": \"computador\","
+                + "\"disponivel\": false,"
+                + "\"codigo\": \"%s\""
+                + "}";
+
+        json = json.formatted(codigo);
+    	
+        return executarRequisicao("PUT", BASE_URL + "/" + id, json);
     }
     
     private static void atualizarComPost(int id){
@@ -146,6 +260,20 @@ public class ClienteHttp {
                 + "}";
 
         executarRequisicao("POST", BASE_URL, json);
+    }
+    
+    private static RespostaHttp cadastrarEquipamento(String codigo){
+
+        String json = "{"
+                + "\"nome\": \"Impressora do Infnet\","
+                + "\"tipo\": \"impressora\","
+                + "\"disponivel\": true,"
+                + "\"codigo\": \"%s\""
+                + "}";
+
+        json = json.formatted(codigo);
+
+        return executarRequisicao("POST", BASE_URL, json);
     }
 
     private static void filtrarEquipamentos(String tipo, int limite) {
@@ -177,8 +305,9 @@ public class ClienteHttp {
     	RespostaHttp resposta = executarRequisicao("GET", BASE_URL, null);
     	
     	if(resposta != null) {
-    		System.out.println("Status armanezado: " + resposta);
-    	
+    		System.out.println("Status armazenado: " + resposta.status());
+
+    	    System.out.println("Corpo armazenado: " + resposta.corpo());    	
     	}
     }
 
@@ -254,8 +383,8 @@ public class ClienteHttp {
 
                         System.out.println(linha);
                         
-                        sb.append(linha);
-
+                        sb.append(linha).append(System.lineSeparator());
+                        
                         linha = leitura.readLine();
                     }
                 }
