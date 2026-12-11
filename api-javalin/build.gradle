@@ -1,0 +1,35 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'br.edu.infnet'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+dependencies {
+    // API REST e suporte a JSON
+    implementation 'io.javalin:javalin-bundle:7.3.0'
+
+    // Testes automatizados - próxima aula
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.3'
+    testImplementation 'io.javalin:javalin-testtools:7.3.0'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+}
+
+application {
+    mainClass = 'br.edu.infnet.api_javalin.Aplicacao'
+}
