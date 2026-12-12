@@ -78,6 +78,8 @@ public class RepositorioEquipamentos {
     }
 
     public static class CodigoDuplicadoException extends RuntimeException {
-        public CodigoDuplicadoException(String mensagem) { super(mensagem); }
+        private static final long serialVersionUID = 1L;
+
+		public CodigoDuplicadoException(String mensagem) { super(mensagem); }
     }
 }
